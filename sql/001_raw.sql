@@ -1,12 +1,8 @@
-CREATE SCHEMA IF NOT EXISTS raw;
-CREATE SCHEMA IF NOT EXISTS dwh;
-CREATE SCHEMA IF NOT EXISTS marts;
-
-CREATE TABLE IF NOT EXISTS raw.precios (
-    coin_id     TEXT             NOT NULL,
+CREATE TABLE IF NOT EXISTS {schema}.raw_precios (
+    coin_id     VARCHAR(50)      NOT NULL,
     ts_ms       BIGINT           NOT NULL,
     precio_usd  DOUBLE PRECISION NOT NULL,
     fecha_hora  TIMESTAMPTZ      NOT NULL,
-    cargado_en  TIMESTAMPTZ      NOT NULL DEFAULT now(),
+    cargado_en  TIMESTAMPTZ      DEFAULT GETDATE() NOT NULL,
     PRIMARY KEY (coin_id, ts_ms)
 );

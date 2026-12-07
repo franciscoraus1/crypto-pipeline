@@ -32,7 +32,23 @@ def crypto_prices():
             rutas.append(str(ruta))
         return rutas
 
-    extraer_a_staging()
+    @task
+    def cargar_a_raw(rutas, data_interval_start=None, data_interval_end=None):
+        """Lee los Parquet de la ventana y los carga a raw_precios sin duplicar."""
+        import pandas as pd
+
+        from crypto_pipeline.load import cargar_raw, conectar, filtrar_ventana
+
+        df = pd.concat([pd.read_parquet(r) for r in rutas], ignore_index=True)
+        df = filtrar_ventana(df, data_interval_start, data_interval_end)
+
+        conn = conectar()
+        try:
+            return cargar_raw(df, data_interval_start, data_interval_end, conn)
+        finally:
+            conn.close()
+
+    cargar_a_raw(extraer_a_staging())
 
 
 crypto_prices()
