@@ -7,13 +7,24 @@ from dotenv import load_dotenv
 
 URL = "https://api.coingecko.com/api/v3/coins/{coin_id}/market_chart/range"
 
+# Listas extra que devuelve la API, y el nombre de columna que les damos.
+METRICAS_EXTRA = {"market_caps": "market_cap_usd", "total_volumes": "volumen_usd"}
+
 
 def armar_dataframe(datos: dict, coin_id: str) -> pd.DataFrame:
     """Convierte la respuesta de CoinGecko en un DataFrame limpio.
 
+    Une precio, capitalización y volumen por el momento de la medición.
     Descarta precios nulos o no positivos y mediciones repetidas.
     """
     df = pd.DataFrame(datos["prices"], columns=["ts_ms", "precio_usd"])
+    for clave, columna in METRICAS_EXTRA.items():
+        if datos.get(clave):
+            extra = pd.DataFrame(datos[clave], columns=["ts_ms", columna])
+            extra = extra.drop_duplicates(subset="ts_ms")
+            df = df.merge(extra, on="ts_ms", how="left")
+        else:
+            df[columna] = float("nan")
     df = df.dropna(subset=["precio_usd"])
     df = df[df["precio_usd"] > 0]
     df = df.drop_duplicates(subset="ts_ms")
@@ -23,7 +34,7 @@ def armar_dataframe(datos: dict, coin_id: str) -> pd.DataFrame:
 
 
 def extraer_precios(coin_id: str, desde: datetime, hasta: datetime) -> pd.DataFrame:
-    """Pide a CoinGecko los precios de una moneda entre dos fechas.
+    """Pide a CoinGecko precio, capitalización y volumen entre dos fechas.
 
     Devuelve un DataFrame con una fila por cada medición.
     """

@@ -44,6 +44,11 @@ def aplicar_sql(conn, ruta) -> None:
             cur.execute(texto)
 
 
+def _numero(valor):
+    """Convierte a float, o a None si el valor está vacío."""
+    return None if pd.isna(valor) else float(valor)
+
+
 def cargar_raw(df: pd.DataFrame, desde, hasta, conn) -> int:
     """Reemplaza en raw_precios las filas de la ventana por las de df.
 
@@ -54,7 +59,14 @@ def cargar_raw(df: pd.DataFrame, desde, hasta, conn) -> int:
 
     tabla = schema() + ".raw_precios"
     filas = [
-        (r.coin_id, int(r.ts_ms), float(r.precio_usd), r.fecha_hora.to_pydatetime())
+        (
+            r.coin_id,
+            int(r.ts_ms),
+            float(r.precio_usd),
+            _numero(r.market_cap_usd),
+            _numero(r.volumen_usd),
+            r.fecha_hora.to_pydatetime(),
+        )
         for r in df.itertuples(index=False)
     ]
     with conn:
@@ -66,7 +78,9 @@ def cargar_raw(df: pd.DataFrame, desde, hasta, conn) -> int:
             if filas:
                 execute_values(
                     cur,
-                    "INSERT INTO " + tabla + " (coin_id, ts_ms, precio_usd, fecha_hora) VALUES %s",
+                    "INSERT INTO " + tabla
+                    + " (coin_id, ts_ms, precio_usd, market_cap_usd, volumen_usd, fecha_hora)"
+                    " VALUES %s",
                     filas,
                 )
     return len(filas)
