@@ -48,7 +48,27 @@ def crypto_prices():
         finally:
             conn.close()
 
+    @task
+    def cargar_monedas_raw(data_interval_end=None):
+        """Guarda en raw_monedas la foto diaria de nombre, simbolo y ranking.
+
+        La API solo informa el estado actual, asi que la fecha de la foto
+        es el dia en que corre el DAG (el fin de la ventana).
+        """
+        from crypto_pipeline.load import conectar
+        from crypto_pipeline.monedas import cargar_monedas, extraer_monedas
+
+        fecha = data_interval_end.date()
+        df = extraer_monedas(COINS, fecha)
+
+        conn = conectar()
+        try:
+            return cargar_monedas(df, fecha, conn)
+        finally:
+            conn.close()
+
     cargar_a_raw(extraer_a_staging())
+    cargar_monedas_raw()
 
 
 crypto_prices()
