@@ -67,8 +67,32 @@ def crypto_prices():
         finally:
             conn.close()
 
-    cargar_a_raw(extraer_a_staging())
-    cargar_monedas_raw()
+    @task
+    def transformar_modelo(data_interval_start=None, data_interval_end=None):
+        """Actualiza dim_moneda (SCD2) y recalcula fact_precios de la ventana.
+
+        Primero la dimension y despues los hechos: los hechos necesitan la
+        version de la moneda que estaba vigente.
+        """
+        from crypto_pipeline.dim_moneda import actualizar_dim_moneda
+        from crypto_pipeline.load import conectar
+        from crypto_pipeline.transformar import cargar_fact_precios
+
+        conn = conectar()
+        try:
+            cerradas, nuevas = actualizar_dim_moneda(conn, data_interval_end.date())
+            filas = cargar_fact_precios(conn, data_interval_start, data_interval_end)
+            return {
+                "versiones_cerradas": cerradas,
+                "versiones_nuevas": nuevas,
+                "filas_fact": filas,
+            }
+        finally:
+            conn.close()
+
+    precios = cargar_a_raw(extraer_a_staging())
+    monedas = cargar_monedas_raw()
+    [precios, monedas] >> transformar_modelo()
 
 
 crypto_prices()
