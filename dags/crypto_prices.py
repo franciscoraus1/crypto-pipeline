@@ -16,6 +16,19 @@ COINS = ["bitcoin", "ethereum"]
 )
 def crypto_prices():
     @task
+    def preparar_warehouse():
+        """Crea las tablas que falten y llena dim_fecha y dim_hora."""
+        from crypto_pipeline.bootstrap import crear_estructura
+        from crypto_pipeline.load import conectar
+
+        conn = conectar()
+        try:
+            fechas, horas = crear_estructura(conn)
+            return {"filas_dim_fecha": fechas, "filas_dim_hora": horas}
+        finally:
+            conn.close()
+
+    @task
     def extraer_a_staging(data_interval_start=None, data_interval_end=None):
         """Pide a CoinGecko los precios de la ventana del run y los guarda en Parquet."""
         from crypto_pipeline.extract import extraer_precios
@@ -90,8 +103,10 @@ def crypto_prices():
         finally:
             conn.close()
 
+    preparar = preparar_warehouse()
     precios = cargar_a_raw(extraer_a_staging())
     monedas = cargar_monedas_raw()
+    preparar >> [precios, monedas]
     [precios, monedas] >> transformar_modelo()
 
 
