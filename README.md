@@ -186,6 +186,4 @@ El detalle y las alternativas descartadas están en
 - El SQL de hechos y del mart se verifica con consultas de control y no con
   tests automáticos.
 
-## Video de defensa
 
-COMPLETAR (link al video no listado).
